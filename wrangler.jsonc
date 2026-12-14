@@ -28,6 +28,21 @@
   // KV(NEXT_INC_CACHE_KV)는 더 이상 쓰지 않는다 — ISR 재검증이 없기 때문이다.
   // 바인딩만 걷었고 네임스페이스 자체는 지우지 않았다. 되돌릴 때 필요하고,
   // 남아 있어도 읽지 않으면 비용이 들지 않는다.
-  // 되돌리려면: 이 파일에 main/kv_namespaces 를 되살리고 next.config.ts 의
-  // output: 'export' 를 걷은 뒤 opennextjs-cloudflare 로 다시 구우면 된다.
+  //
+  // open-next.config.ts 와 @opennextjs/cloudflare 는 지웠다. 남겨 두면
+  // wrangler 가 이 저장소를 OpenNext 프로젝트로 보고 deploy 를
+  // opennextjs-cloudflare 에 넘긴다 — isOpenNextProject() 가
+  // next.config + open-next.config + @opennextjs/cloudflare 셋이 다 있으면
+  // 참이기 때문이다. 넘겨받은 쪽은 빌드 산출물이 없어 그대로 실패한다.
+  // 실제로 2026-10-26 배포(run #32)가 그렇게 깨졌다.
+  // `wrangler deploy --dry-run` 은 이 경로를 타지 않아 미리 잡히지 않는다.
+  //
+  // SSR 로 되돌리는 순서:
+  //   1. npm i -D @opennextjs/cloudflare
+  //   2. open-next.config.ts 복원 (incrementalCache: kv, queue: 'direct')
+  //   3. next.config.ts 에서 output: 'export' 제거
+  //   4. 이 파일에 main(".open-next/worker.js") · nodejs_compat · kv_namespaces 복원
+  //   5. package.json 의 deploy 를 opennextjs-cloudflare 로 복원
+  // 되돌리면 화면 요청마다 Worker 가 깨어나므로 Workers Free(요청당 CPU 10ms)
+  // 로는 운영할 수 없다.
 }
